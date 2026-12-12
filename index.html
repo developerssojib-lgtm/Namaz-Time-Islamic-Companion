@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="bn" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>নামাজের সময়সূচী | দৈনিক ওয়াক্ত, মাকরুহ সময় ও তাসবিহ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Bengali & Hind Siliguri -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        // Configure Tailwind with class-based dark/night mode and Bengali/Arabic font stacks
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Bengali"', '"Hind Siliguri"', 'sans-serif'],
+                        arabic: ['"Amiri"', 'serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        /* Subtle Islamic geometric dot background */
+        .islamic-pattern {
+            background-image: radial-gradient(circle at 2px 2px, rgba(255, 255, 255, 0.08) 1px, transparent 0);
+            background-size: 22px 22px;
+        }
+
+        body {
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        @keyframes softPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.84; transform: scale(1.012); }
+        }
+        .animate-soft-pulse {
+            animation: softPulse 2.4s infinite ease-in-out;
+        }
+
+        /* Gentle floating/bouncing animation for corner action buttons */
+        @keyframes floatBounce {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+        .animate-float-bounce {
+            animation: floatBounce 2.2s infinite ease-in-out;
+        }
+        .animate-float-bounce-delayed {
+            animation: floatBounce 2.2s infinite ease-in-out 0.6s;
+        }
+
+        /* Ensure clean select dropdown option styling */
+        select option {
+            background-color: #064e3b;
+            color: #ffffff;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(16, 185, 129, 0.35);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-stone-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-600 selection:text-white">
+
+    <!-- Toast Notification Box -->
+    <div id="toast-box" class="fixed top-4 right-4 z-50 transform transition-all duration-300 translate-x-full opacity-0 pointer-events-none">
+        <div class="bg-emerald-950 text-white px-4 py-2.5 rounded-2xl shadow-2xl border border-emerald-500/40 flex items-center gap-2.5">
+            <span id="toast-icon" class="text-lg">🕌</span>
+            <p id="toast-message" class="text-xs sm:text-sm font-medium"></p>
+        </div>
+    </div>
+
+    <!-- Top Header, District/GPS Bar & Live Running Waqt Hero -->
+    <header class="relative bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 text-white shadow-lg islamic-pattern overflow-hidden">
+        <div class="max-w-5xl mx-auto px-3 sm:px-4 pt-3 pb-4 relative z-10">
+            <!-- Top Title & Quick Tools Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-amber-300 text-lg shrink-0">
+                        🕌
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-xl font-bold tracking-tight text-white flex items-center gap-1.5 leading-snug">
+                            <span>নামাজের সময়সূচী</span>
+                            <span class="text-[11px] font-semibold bg-amber-400/20 text-amber-200 px-2 py-0.5 rounded-full border border-amber-400/30">হানাফি</span>
+                        </h1>
+                        <p class="text-emerald-200 text-xs leading-tight">ওয়াক্তের শুরু-শেষ, সূর্যোদয় ও মাকরুহ সময়</p>
+                    </div>
+                </div>
+
+                <!-- Tasbih, 30-Day Schedule & Night/Dark Mode Toggle -->
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="openTasbihModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-300/40 transition flex items-center gap-1 text-xs font-semibold cursor-pointer">
+                        <span>📿</span>
+                        <span>তাসবিহ</span>
+                    </button>
+
+                    <button type="button" onclick="openMonthlyModal()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition flex items-center gap-1 text-xs font-medium cursor-pointer">
+                        <span>📅</span>
+                        <span>৩০ দিনের সূচি</span>
+                    </button>
+
+                    <button type="button" id="theme-toggle" onclick="toggleTheme()" title="ডার্ক / নাইট মোড পরিবর্তন করুন" class="px-2.5 py-1.5 rounded-xl bg-slate-950/35 hover:bg-slate-950/55 border border-white/20 transition flex items-center gap-1 text-xs font-medium text-amber-300 cursor-pointer">
+                        <span id="theme-icon">🌙</span>
+                        <span id="theme-label">নাইট মোড</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 64 Districts Selector, GPS Button & Dates -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2 bg-emerald-950/55 backdrop-blur-sm px-3 py-2 rounded-2xl border border-emerald-500/30 items-center">
+                <div class="md:col-span-6 flex items-center gap-2">
+                    <div class="relative flex-1 min-w-0">
+                        <label for="district-select" class="sr-only">জেলা নির্বাচন করুন</label>
+                        <select id="district-select" onchange="handleDistrictChange()" class="w-full bg-emerald-900 text-white border border-emerald-400/40 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer">
+                            <!-- Populated with all 64 districts via JS -->
+                        </select>
+                    </div>
+                    <button type="button" onclick="detectGPSLocation()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-bold text-xs sm:text-sm transition flex items-center gap-1 shrink-0 shadow cursor-pointer">
+                        <span>📍</span>
+                        <span>GPS লোকেশন</span>
+                    </button>
+                </div>
+
+                <div class="md:col-span-6 flex flex-col sm:flex-row sm:items-center justify-between md:justify-end gap-1 sm:gap-2.5 text-xs">
+                    <div id="gregorian-date" class="font-semibold text-white">শুক্রবার, ১১ ডিসেম্বর ২০২৬</div>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span id="bengali-date" class="bg-emerald-800/90 text-emerald-100 px-2 py-0.5 rounded-md border border-emerald-600/40">২৭ অগ্রহায়ণ ১৪৩৩</span>
+                        <span id="hijri-date" class="bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-md border border-amber-400/30">১ রজব ১৪৪৮ হিজরি</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Clock & Running Waqt Countdown -->
+            <div class="mt-3 grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
+                <!-- Current Time Card -->
+                <div class="lg:col-span-5 bg-white/10 backdrop-blur-sm rounded-2xl p-3 border border-white/15 flex flex-col justify-between">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-emerald-200">বর্তমান সময়</span>
+                        <span id="location-coords-badge" class="text-xs font-semibold text-amber-200 truncate">ঢাকা, বাংলাদেশ</span>
+                    </div>
+                    <div class="my-1">
+                        <div id="live-clock" class="text-2xl sm:text-3xl font-bold tracking-tight text-white tabular-nums">
+                            --:--:-- <span class="text-sm font-medium text-amber-300">--</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-emerald-100 pt-1.5 border-t border-white/10">
+                        <span>আসরের হিসাব:</span>
+                        <span class="px-2 py-0.5 rounded-md font-bold bg-amber-400 text-emerald-950">হানাফি নিয়ম</span>
+                    </div>
+                </div>
+
+                <!-- Active Waqt & Running Countdown Card -->
+                <div class="lg:col-span-7 bg-gradient-to-r from-amber-500/20 via-emerald-950/75 to-emerald-950/90 backdrop-blur-sm rounded-2xl p-3 border border-amber-400/40 flex flex-col justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                            <span id="current-waqt-label" class="text-xs font-bold text-amber-300">চলমান ওয়াক্ত</span>
+                        </div>
+                        <span id="current-waqt-range" class="text-[11px] bg-black/35 text-emerald-100 px-2.5 py-0.5 rounded-full border border-white/10 tabular-nums">
+                            সময়সীমা: --:-- — --:--
+                        </span>
+                    </div>
+
+                    <div class="my-1.5 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                        <div>
+                            <h2 id="current-waqt-name" class="text-xl sm:text-2xl font-bold text-white leading-tight">লোড হচ্ছে...</h2>
+                            <p id="current-waqt-subtext" class="text-xs text-emerald-200 mt-0.5">সময় হিসাব করা হচ্ছে</p>
+                        </div>
+                        <div class="bg-emerald-950/95 border border-amber-400/40 px-3 py-1.5 rounded-xl text-left sm:text-right shrink-0">
+                            <div class="text-[11px] text-amber-300/90">বাকি সময়</div>
+                            <div id="countdown-timer" class="text-lg sm:text-2xl font-bold text-amber-300 tabular-nums tracking-wider">
+                                --:--:--
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="w-full bg-black/40 h-1.5 rounded-full overflow-hidden">
+                        <div id="waqt-progress-bar" class="bg-gradient-to-r from-amber-400 to-emerald-400 h-full rounded-full transition-all duration-500" style="width: 10%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Prayer Content -->
+    <main class="max-w-5xl mx-auto px-3 sm:px-4 py-3.5 flex-1 w-full space-y-3.5">
+
+        <!-- Live Makruh Warning Banner -->
+        <div id="active-makruh-banner" class="hidden bg-red-600 text-white rounded-2xl p-3 shadow-lg border border-red-300 animate-soft-pulse">
+            <div class="flex items-start gap-2.5">
+                <span class="text-lg mt-0.5">⚠️</span>
+                <div>
+                    <h3 class="font-bold text-sm">সতর্কতা: এখন নামাজের নিষিদ্ধ (মাকরুহ) সময় চলছে!</h3>
+                    <p id="active-makruh-desc" class="text-xs text-red-100 mt-0.5"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 1: 5 Daily Obligatory Prayers (Hanafi Method) -->
+        <section>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-lg bg-emerald-700 text-white flex items-center justify-center text-xs font-bold">৫</span>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-slate-800 dark:text-white leading-snug">পাঁচ ওয়াক্ত নামাজের শুরু ও শেষ সময়</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">হানাফি নিয়ম অনুযায়ী প্রতিটি ওয়াক্তের সঠিক সময়সীমা</p>
+                    </div>
+                </div>
+                <span class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-950/70 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                    হানাফি হিসাব
+                </span>
+            </div>
+
+            <div id="five-prayers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </section>
+
+        <!-- Section 2: Sunrise, Sunset, Sehri, Iftar & Nafl Times -->
+        <section>
+            <div class="flex items-center gap-2 mb-2">
+                <span class="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center text-xs">☀️</span>
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-slate-800 dark:text-white leading-snug">সূর্যোদয়, সূর্যাস্ত, সাহরি-ইফতার ও নফল সময়</h2>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">রোজা ও বিশেষ নফল ইবাদতের সময়সূচী</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                        <span>সাহরির শেষ</span>
+                        <span>🌙</span>
+                    </div>
+                    <div id="time-sehri" class="text-base font-bold text-slate-800 dark:text-white tabular-nums mt-1">--:--</div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">সুবহে সাদিকের পূর্বে</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between text-xs font-semibold text-amber-600 dark:text-amber-400">
+                        <span>সূর্যোদয়</span>
+                        <span>🌅</span>
+                    </div>
+                    <div id="time-sunrise" class="text-base font-bold text-slate-800 dark:text-white tabular-nums mt-1">--:--</div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">ফজরের ওয়াক্ত শেষ</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                        <span>ইশরাক শুরু</span>
+                        <span>✨</span>
+                    </div>
+                    <div id="time-ishraq" class="text-base font-bold text-slate-800 dark:text-white tabular-nums mt-1">--:--</div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">সূর্যোদয়ের ২০ মি. পর</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between text-xs font-semibold text-orange-600 dark:text-orange-400">
+                        <span>দ্বিপ্রহর (জাওয়াল)</span>
+                        <span>☀️</span>
+                    </div>
+                    <div id="time-zawal" class="text-base font-bold text-slate-800 dark:text-white tabular-nums mt-1">--:--</div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">সূর্য ঠিক মাথার উপরে</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between text-xs font-semibold text-rose-600 dark:text-rose-400">
+                        <span>সূর্যাস্ত ও ইফতার</span>
+                        <span>🌇</span>
+                    </div>
+                    <div id="time-sunset" class="text-base font-bold text-slate-800 dark:text-white tabular-nums mt-1">--:--</div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">মাগরিব ও ইফতার শুরু</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between text-xs font-semibold text-purple-600 dark:text-purple-400">
+                        <span>তাহাজ্জুদ সময়</span>
+                        <span>🌌</span>
+                    </div>
+                    <div id="time-tahajjud" class="text-base font-bold text-slate-800 dark:text-white tabular-nums mt-1">--:--</div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">রাতের শেষ তৃতীয়াংশ</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Makruh Times & Upper Caution Note -->
+        <section class="bg-rose-50/90 dark:bg-rose-950/25 rounded-2xl p-3 border border-rose-200 dark:border-rose-900/60 shadow-sm">
+            <div class="flex items-center gap-2 mb-2">
+                <span class="w-6 h-6 rounded-lg bg-rose-600 text-white flex items-center justify-center text-xs">🚫</span>
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-rose-900 dark:text-rose-200 leading-snug">নামাজের নিষিদ্ধ (মাকরুহ) ওয়াক্তসমূহ</h2>
+                    <p class="text-[11px] text-rose-700 dark:text-rose-300/85 leading-tight">এই ৩টি সময়ে যেকোনো নামাজ পড়া নিষিদ্ধ</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                <div class="bg-white dark:bg-slate-900/95 rounded-xl p-2.5 border border-rose-200 dark:border-rose-800/50">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-white">
+                        <span>১. সূর্যোদয়ের সময়</span>
+                        <span>🌅</span>
+                    </div>
+                    <div id="makruh-sunrise-range" class="my-1 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums bg-rose-50 dark:bg-rose-950/50 px-2 py-1 rounded-lg text-center">
+                        --:-- — --:--
+                    </div>
+                    <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">সূর্য উদিত হওয়া থেকে পূর্ণভাবে উপরে ওঠা পর্যন্ত (প্রায় ২০ মিনিট)।</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900/95 rounded-xl p-2.5 border border-rose-200 dark:border-rose-800/50">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-white">
+                        <span>২. ঠিক দ্বিপ্রহরের সময় (জাওয়াল)</span>
+                        <span>☀️</span>
+                    </div>
+                    <div id="makruh-zawal-range" class="my-1 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums bg-rose-50 dark:bg-rose-950/50 px-2 py-1 rounded-lg text-center">
+                        --:-- — --:--
+                    </div>
+                    <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">সূর্য ঠিক মাথার উপরে থাকার সময় (যোহর শুরুর পূর্বের প্রায় ১০ মিনিট)।</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900/95 rounded-xl p-2.5 border border-rose-200 dark:border-rose-800/50">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-white">
+                        <span>৩. সূর্যাস্তের সময়</span>
+                        <span>🌇</span>
+                    </div>
+                    <div id="makruh-sunset-range" class="my-1 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums bg-rose-50 dark:bg-rose-950/50 px-2 py-1 rounded-lg text-center">
+                        --:-- — --:--
+                    </div>
+                    <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">সূর্য হলুদ বর্ণ ধারণ করে ডুবে যাওয়া পর্যন্ত (প্রায় ২০ মিনিট)।</p>
+                </div>
+            </div>
+
+            <p class="text-[11px] text-rose-800 dark:text-rose-300 mt-2 bg-white/75 dark:bg-slate-900/60 px-2.5 py-1.5 rounded-lg">
+                <strong>নফল নামাজের মাকরুহ সময়:</strong> ফজরের ফরজের পর থেকে সূর্যোদয় পর্যন্ত এবং আসরের ফরজের পর থেকে সূর্যাস্ত পর্যন্ত নফল নামাজ পড়া মাকরুহ।
+            </p>
+            <p class="text-[11px] text-emerald-900 dark:text-emerald-200 mt-1.5 bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 px-2.5 py-1.5 rounded-lg font-medium">
+                সতর্কতা: ফজর ও মাগরিবে ২-৩ মিনিট সতর্কতা অবলম্বন উত্তম।
+            </p>
+        </section>
+    </main>
+
+    <!-- Compact Developer Card & Copyright Footer -->
+    <footer class="bg-gradient-to-b from-white to-stone-100 dark:from-slate-900 dark:to-slate-950 border-t border-emerald-200/80 dark:border-slate-800 pt-3 pb-20 mt-3">
+        <div class="max-w-5xl mx-auto px-3 sm:px-4">
+            <div class="bg-white dark:bg-slate-900/95 rounded-2xl p-3 border border-emerald-200 dark:border-emerald-800/60 shadow-sm flex flex-col md:flex-row items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 text-left">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-700 to-teal-900 text-amber-300 flex items-center justify-center shadow border border-amber-400/30 shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                        </svg>
+                    </div>
+                    <div class="leading-tight">
+                        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 mb-0.5">
+                            <span>💻</span>
+                            <span>App Developer &amp; Designer</span>
+                        </div>
+                        <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight">
+                            Developed by <span class="text-emerald-700 dark:text-amber-300">BD developer S sojib</span>
+                        </h3>
+                    </div>
+                </div>
+
+                <!-- Email & Phone with Copy Buttons -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 w-full md:w-auto">
+                    <div class="flex items-center justify-between gap-2 bg-stone-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <a href="mailto:Bddeveloperssojib@gmail.com" class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-amber-300 truncate">
+                            <span>✉️</span>
+                            <span class="truncate">Bddeveloperssojib@gmail.com</span>
+                        </a>
+                        <button type="button" onclick="copyTextToClipboard('Bddeveloperssojib@gmail.com', 'ইমেইল অ্যাড্রেস কপি হয়েছে')" class="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-200 dark:hover:bg-emerald-900 text-[11px] font-bold shrink-0 cursor-pointer transition">
+                            কপি করুন
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 bg-stone-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <a href="https://wa.me/8801885915262" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400">
+                            <span>📱</span>
+                            <span class="tabular-nums">01885915262</span>
+                        </a>
+                        <button type="button" onclick="copyTextToClipboard('01885915262', 'WhatsApp নম্বর কপি হয়েছে')" class="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-200 dark:hover:bg-emerald-900 text-[11px] font-bold shrink-0 cursor-pointer transition">
+                            কপি করুন
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Copyright Line -->
+            <div class="mt-2 text-center text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-medium">
+                © 2026 <strong class="text-emerald-800 dark:text-amber-300">BD developer S sojib</strong> — সর্বস্বত্ব সংরক্ষিত।
+            </div>
+        </div>
+    </footer>
+
+    <!-- Floating Bottom-Left Feedback Button: Directly opens mailto link -->
+    <a href="mailto:Bddeveloperssojib@gmail.com"
+       style="bottom: 18px; left: 18px; z-index: 9999;"
+       title="সরাসরি ইমেইল পাঠান: Bddeveloperssojib@gmail.com"
+       aria-label="সরাসরি ইমেইল পাঠান"
+       class="fixed animate-float-bounce-delayed flex items-center gap-2 bg-emerald-800 hover:bg-emerald-700 active:scale-95 text-white px-4 py-2.5 rounded-full shadow-2xl border border-amber-300/50 transition-colors duration-200 cursor-pointer">
+        <svg class="w-5 h-5 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+        <span class="text-xs sm:text-sm font-bold tracking-wide">ফিডব্যাক</span>
+    </a>
+
+    <!-- Floating Bottom-Right WhatsApp Button: Directly opens https://wa.me/8801885915262 -->
+    <a href="https://wa.me/8801885915262"
+       target="_blank"
+       rel="noopener noreferrer"
+       style="bottom: 18px; right: 18px; z-index: 9999;"
+       title="সরাসরি WhatsApp-এ মেসেজ করুন: 01885915262"
+       aria-label="সরাসরি WhatsApp-এ মেসেজ করুন"
+       class="fixed animate-float-bounce flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] active:scale-95 text-white px-4 py-2.5 rounded-full shadow-2xl border-2 border-white dark:border-slate-900 transition-colors duration-200 cursor-pointer">
+        <svg class="w-5 h-5 sm:w-6 sm:h-6 fill-current shrink-0" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M16.004 3.2c-7.06 0-12.8 5.74-12.8 12.8 0 2.256.59 4.458 1.71 6.4L3.1 28.8l6.58-1.726a12.74 12.74 0 006.324 1.676h.006c7.058 0 12.796-5.74 12.796-12.8 0-3.42-1.332-6.636-3.75-9.054A12.716 12.716 0 0016.004 3.2zm0 23.386h-.004a10.6 10.6 0 01-5.404-1.48l-.388-.23-3.904 1.024 1.042-3.806-.252-.402a10.575 10.575 0 01-1.622-5.642c0-5.856 4.764-10.62 10.624-10.62 2.836 0 5.502 1.106 7.506 3.112a10.553 10.553 0 013.108 7.512c0 5.858-4.764 10.622-10.622 10.622zm5.826-7.954c-.32-.16-1.89-.932-2.182-1.038-.292-.106-.506-.16-.718.16-.214.318-.826 1.038-1.012 1.252-.186.212-.372.24-.692.08-.32-.16-1.35-.498-2.572-1.588-.95-.848-1.592-1.894-1.778-2.214-.186-.318-.02-.49.14-.65.144-.142.32-.372.48-.558.16-.186.212-.318.32-.532.106-.212.052-.398-.026-.558-.08-.16-.718-1.73-.984-2.368-.26-.622-.524-.538-.718-.548l-.612-.01c-.212 0-.558.08-.85.398-.292.32-1.116 1.092-1.116 2.662s1.142 3.088 1.302 3.3c.16.214 2.248 3.432 5.446 4.812.76.328 1.354.524 1.818.672.764.242 1.46.208 2.01.126.614-.092 1.89-.772 2.156-1.518.266-.744.266-1.382.186-1.516-.08-.134-.292-.214-.612-.374z"/>
+        </svg>
+        <span class="text-xs sm:text-sm font-bold tracking-wide">WhatsApp</span>
+    </a>
+
+    <!-- Modal 1: Digital Tasbih Counter -->
+    <div id="tasbih-modal" class="fixed inset-0 z-50 hidden bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                    <span>📿</span> ডিজিটাল তাসবিহ
+                </h3>
+                <button type="button" onclick="closeTasbihModal()" class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-bold cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 mb-4">
+                <button type="button" id="dhikr-btn-0" onclick="selectDhikr(0, 'সুবহানাল্লাহ', 'سُبْحَانَ ٱللَّٰهِ', 33)" class="p-2 rounded-xl border border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 text-xs font-bold text-center cursor-pointer">
+                    সুবহানাল্লাহ (৩৩)
+                </button>
+                <button type="button" id="dhikr-btn-1" onclick="selectDhikr(1, 'আলহামদুলিল্লাহ', 'ٱلْحَمْدُ لِلَّٰهِ', 33)" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium text-center cursor-pointer">
+                    আলহামদুলিল্লাহ (৩৩)
+                </button>
+                <button type="button" id="dhikr-btn-2" onclick="selectDhikr(2, 'আল্লাহু আকবার', 'ٱللَّٰهُ أَكْبَرُ', 34)" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium text-center cursor-pointer">
+                    আল্লাহু আকবার (৩৪)
+                </button>
+                <button type="button" id="dhikr-btn-3" onclick="selectDhikr(3, 'আস্তাগফিরুল্লাহ', 'أَسْتَغْفِرُ ٱللَّٰهَ', 100)" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium text-center cursor-pointer">
+                    আস্তাগফিরুল্লাহ (১০০)
+                </button>
+            </div>
+
+            <div class="bg-gradient-to-br from-emerald-800 to-teal-950 text-white rounded-2xl p-5 text-center mb-4">
+                <div id="tasbih-arabic" class="font-arabic text-2xl sm:text-3xl text-amber-300 mb-1">سُبْحَانَ ٱللَّٰهِ</div>
+                <div id="tasbih-bangla" class="text-sm font-semibold text-emerald-100 mb-3">সুবহানাল্লাহ</div>
+                <div id="tasbih-count" class="text-5xl sm:text-6xl font-bold tabular-nums">০</div>
+                <div class="text-xs text-emerald-200 mt-2">লক্ষ্য: <span id="tasbih-target">৩৩</span> বার</div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <button type="button" onclick="resetTasbih()" class="px-4 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
+                    রিসেট
+                </button>
+                <button type="button" onclick="incrementTasbih()" class="flex-1 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-emerald-600/25 transition cursor-pointer">
+                    গণনা করুন (+১)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: 30-Day Monthly Timetable -->
+    <div id="monthly-modal" class="fixed inset-0 z-50 hidden bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-4xl max-h-[88vh] rounded-3xl p-4 sm:p-5 shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                        <span>📅</span> আগামী ৩০ দিনের নামাজের সময়সূচী
+                    </h3>
+                    <p id="monthly-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">জেলা: ঢাকা • হানাফি নিয়ম</p>
+                </div>
+                <button type="button" onclick="closeMonthlyModal()" class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-bold cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <div class="overflow-auto flex-1 mt-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead class="bg-emerald-900 text-white sticky top-0">
+                        <tr>
+                            <th class="p-2.5 font-semibold">তারিখ</th>
+                            <th class="p-2.5 font-semibold">ফজর শুরু</th>
+                            <th class="p-2.5 font-semibold">সূর্যোদয়</th>
+                            <th class="p-2.5 font-semibold">যোহর শুরু</th>
+                            <th class="p-2.5 font-semibold">আসর শুরু</th>
+                            <th class="p-2.5 font-semibold">মাগরিব শুরু</th>
+                            <th class="p-2.5 font-semibold">ইশা শুরু</th>
+                        </tr>
+                    </thead>
+                    <tbody id="monthly-table-body" class="divide-y divide-slate-200 dark:divide-slate-800">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 1. All 64 Districts of Bangladesh with coordinates
+         */
+        const BD_DISTRICTS = [
+            { name: "ঢাকা", lat: 23.8103, lng: 90.4125 },
+            { name: "ব্রাহ্মণবাড়িয়া", lat: 23.9571, lng: 91.1119 },
+            { name: "নোয়াখালী", lat: 22.8696, lng: 91.0994 },
+            { name: "চট্টগ্রাম", lat: 22.3569, lng: 91.7832 },
+            { name: "কুমিল্লা", lat: 23.4607, lng: 91.1809 },
+            { name: "সিলেট", lat: 24.8949, lng: 91.8687 },
+            { name: "রাজশাহী", lat: 24.3745, lng: 88.6042 },
+            { name: "খুলনা", lat: 22.8456, lng: 89.5403 },
+            { name: "বরিশাল", lat: 22.7010, lng: 90.3535 },
+            { name: "রংপুর", lat: 25.7439, lng: 89.2752 },
+            { name: "ময়মনসিংহ", lat: 24.7471, lng: 90.4203 },
+            { name: "গাজীপুর", lat: 23.9999, lng: 90.4203 },
+            { name: "নারায়ণগঞ্জ", lat: 23.6238, lng: 90.5000 },
+            { name: "ফেনী", lat: 23.0159, lng: 91.3976 },
+            { name: "লক্ষ্মীপুর", lat: 22.9447, lng: 90.8282 },
+            { name: "চাঁদপুর", lat: 23.2333, lng: 90.6712 },
+            { name: "কক্সবাজার", lat: 21.4272, lng: 92.0058 },
+            { name: "রাঙ্গামাটি", lat: 22.7324, lng: 92.2985 },
+            { name: "বান্দরবান", lat: 22.1953, lng: 92.2184 },
+            { name: "খাগড়াছড়ি", lat: 23.1193, lng: 91.9847 },
+            { name: "হবিগঞ্জ", lat: 24.3749, lng: 91.4155 },
+            { name: "মৌলভীবাজার", lat: 24.4829, lng: 91.7774 },
+            { name: "সুনামগঞ্জ", lat: 25.0658, lng: 91.3950 },
+            { name: "নরসিংদী", lat: 23.9322, lng: 90.7151 },
+            { name: "কিশোরগঞ্জ", lat: 24.4449, lng: 90.7766 },
+            { name: "টাঙ্গাইল", lat: 24.2513, lng: 89.9167 },
+            { name: "ফরিদপুর", lat: 23.6071, lng: 89.8429 },
+            { name: "গোপালগঞ্জ", lat: 23.0051, lng: 89.8266 },
+            { name: "মাদারীপুর", lat: 23.1641, lng: 90.1897 },
+            { name: "শরীয়তপুর", lat: 23.2423, lng: 90.4348 },
+            { name: "রাজবাড়ী", lat: 23.7574, lng: 89.6445 },
+            { name: "মানিকগঞ্জ", lat: 23.8644, lng: 90.0047 },
+            { name: "মুন্সীগঞ্জ", lat: 23.5422, lng: 90.5305 },
+            { name: "জামালপুর", lat: 24.9375, lng: 89.9378 },
+            { name: "শেরপুর", lat: 25.0205, lng: 90.0153 },
+            { name: "নেত্রকোনা", lat: 24.8700, lng: 90.7279 },
+            { name: "বগুড়া", lat: 24.8465, lng: 89.3773 },
+            { name: "পাবনা", lat: 24.0064, lng: 89.2372 },
+            { name: "সিরাজগঞ্জ", lat: 24.4534, lng: 89.7007 },
+            { name: "নাটোর", lat: 24.4206, lng: 89.0003 },
+            { name: "নওগাঁ", lat: 24.7936, lng: 88.9318 },
+            { name: "চাঁপাইনবাবগঞ্জ", lat: 24.5965, lng: 88.2775 },
+            { name: "জয়পুরহাট", lat: 25.0968, lng: 89.0227 },
+            { name: "দিনাজপুর", lat: 25.6217, lng: 88.6355 },
+            { name: "ঠাকুরগাঁও", lat: 26.0337, lng: 88.4617 },
+            { name: "পঞ্চগড়", lat: 26.3411, lng: 88.5542 },
+            { name: "নীলফামারী", lat: 25.9318, lng: 88.8560 },
+            { name: "লালমনিরহাট", lat: 25.9923, lng: 89.2847 },
+            { name: "কুড়িগ্রাম", lat: 25.8054, lng: 89.6362 },
+            { name: "গাইবান্ধা", lat: 25.3288, lng: 89.5281 },
+            { name: "যশোর", lat: 23.1634, lng: 89.2182 },
+            { name: "সাতক্ষীরা", lat: 22.7185, lng: 89.0705 },
+            { name: "বাগেরহাট", lat: 22.6516, lng: 89.7859 },
+            { name: "কুষ্টিয়া", lat: 23.9013, lng: 89.1205 },
+            { name: "ঝিনাইদহ", lat: 23.5448, lng: 89.1539 },
+            { name: "মাগুরা", lat: 23.4873, lng: 89.4199 },
+            { name: "নড়াইল", lat: 23.1725, lng: 89.5127 },
+            { name: "চুয়াডাঙ্গা", lat: 23.6402, lng: 88.8418 },
+            { name: "মেহেরপুর", lat: 23.7622, lng: 88.6318 },
+            { name: "পটুয়াখালী", lat: 22.3596, lng: 90.3299 },
+            { name: "ভোলা", lat: 22.6859, lng: 90.6482 },
+            { name: "পিরোজপুর", lat: 22.5841, lng: 89.9720 },
+            { name: "ঝালকাঠি", lat: 22.6406, lng: 90.1987 },
+            { name: "বরগুনা", lat: 22.0953, lng: 90.1121 }
+        ];
+
+        const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+        function toBengaliDigits(str) {
+            return String(str).replace(/\d/g, d => BN_DIGITS[d]);
+        }
+
+        const BN_DAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+        const BN_GREG_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+        const BN_BANGABDA_MONTHS = ['বৈশাখ', 'জ্যৈষ্ঠ', 'আষাঢ়', 'শ্রাবণ', 'ভাদ্র', 'আশ্বিন', 'কার্তিক', 'অগ্রহায়ণ', 'পৌষ', 'মাঘ', 'ফাল্গুন', 'চৈত্র'];
+        const BN_HIJRI_MONTHS = ['মুহররম', 'সফর', 'রবিউল আউয়াল', 'রবিউস সানি', 'জমাদিউল আউয়াল', 'জমাদিউস সানি', 'রজব', 'শাবান', 'রমজান', 'শাওয়াল', 'জিলকদ', 'জিলহজ'];
+
+        function getBengaliDateString(date) {
+            const day = date.getDate();
+            const month = date.getMonth() + 1;
+            const year = date.getFullYear();
+            const isLeap = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+
+            let bnYear = (month < 4 || (month === 4 && day < 14)) ? year - 594 : year - 593;
+            let bnMonthIndex = 0;
+            let bnDay = 1;
+
+            if (month === 4) {
+                if (day >= 14) { bnMonthIndex = 0; bnDay = day - 13; }
+                else { bnMonthIndex = 11; bnDay = day + 17; }
+            } else if (month === 5) {
+                if (day >= 15) { bnMonthIndex = 1; bnDay = day - 14; }
+                else { bnMonthIndex = 0; bnDay = day + 17; }
+            } else if (month === 6) {
+                if (day >= 15) { bnMonthIndex = 2; bnDay = day - 14; }
+                else { bnMonthIndex = 1; bnDay = day + 17; }
+            } else if (month === 7) {
+                if (day >= 16) { bnMonthIndex = 3; bnDay = day - 15; }
+                else { bnMonthIndex = 2; bnDay = day + 16; }
+            } else if (month === 8) {
+                if (day >= 16) { bnMonthIndex = 4; bnDay = day - 15; }
+                else { bnMonthIndex = 3; bnDay = day + 16; }
+            } else if (month === 9) {
+                if (day >= 16) { bnMonthIndex = 5; bnDay = day - 15; }
+                else { bnMonthIndex = 4; bnDay = day + 16; }
+            } else if (month === 10) {
+                if (day >= 17) { bnMonthIndex = 6; bnDay = day - 16; }
+                else { bnMonthIndex = 5; bnDay = day + 15; }
+            } else if (month === 11) {
+                if (day >= 16) { bnMonthIndex = 7; bnDay = day - 15; }
+                else { bnMonthIndex = 6; bnDay = day + 15; }
+            } else if (month === 12) {
+                if (day >= 16) { bnMonthIndex = 8; bnDay = day - 15; }
+                else { bnMonthIndex = 7; bnDay = day + 15; }
+            } else if (month === 1) {
+                if (day >= 15) { bnMonthIndex = 9; bnDay = day - 14; }
+                else { bnMonthIndex = 8; bnDay = day + 16; }
+            } else if (month === 2) {
+                if (day >= 14) { bnMonthIndex = 10; bnDay = day - 13; }
+                else { bnMonthIndex = 9; bnDay = day + 17; }
+            } else if (month === 3) {
+                const falgunDays = isLeap ? 30 : 29;
+                if (day >= 15) { bnMonthIndex = 11; bnDay = day - 14; }
+                else { bnMonthIndex = 10; bnDay = day + (falgunDays - 14); }
+            }
+
+            return `${toBengaliDigits(bnDay)} ${BN_BANGABDA_MONTHS[bnMonthIndex]} ${toBengaliDigits(bnYear)}`;
+        }
+
+        function getHijriDateString(date) {
+            const adjDate = new Date(date.getTime() - 86400000);
+            let day = adjDate.getDate();
+            let month = adjDate.getMonth();
+            let year = adjDate.getFullYear();
+
+            let m = month + 1;
+            let y = year;
+            if (m < 3) { y -= 1; m += 12; }
+            let a = Math.floor(y / 100);
+            let b = 2 - a + Math.floor(a / 4);
+            if (y < 1583) b = 0;
+            if (y === 1582 && m === 10 && day > 4) b = -10;
+            let jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + b - 1524;
+            b = 0;
+            if (jd > 2299160) {
+                a = Math.floor((jd - 1867216.25) / 36524.25);
+                b = 1 + a - Math.floor(a / 4);
+            }
+            let bb = jd + b + 1524;
+            let cc = Math.floor((bb - 122.1) / 365.25);
+            let dd = Math.floor(365.25 * cc);
+            let ee = Math.floor((bb - dd) / 30.6001);
+            day = (bb - dd) - Math.floor(30.6001 * ee);
+            month = ee - 1;
+            if (ee > 13) { cc += 1; month = ee - 13; }
+            year = cc - 4716;
+
+            let iyear = 10631 / 30;
+            let epochastro = 1948084;
+            let shift1 = 8.01 / 60;
+            let z = jd - epochastro;
+            let cyc = Math.floor(z / 10631);
+            z = z - 10631 * cyc;
+            let j = Math.floor((z - shift1) / iyear);
+            let iy = 30 * cyc + j;
+            z = z - Math.floor(j * iyear + shift1);
+            let im = Math.floor((z + 28.5001) / 29.5);
+            if (im === 13) im = 12;
+            let id = z - Math.floor(29.5001 * im - 29);
+
+            return `${toBengaliDigits(id)} ${BN_HIJRI_MONTHS[im - 1]} ${toBengaliDigits(iy)} হিজরি`;
+        }
+
+        /**
+         * 2. Hanafi Prayer Time Calculation Engine (Bangladesh UTC+6)
+         */
+        const D2R = Math.PI / 180.0;
+        const R2D = 180.0 / Math.PI;
+
+        function fixAngle(a) {
+            a = a - 360.0 * Math.floor(a / 360.0);
+            return a < 0 ? a + 360.0 : a;
+        }
+        function fixHour(a) {
+            a = a - 24.0 * Math.floor(a / 24.0);
+            return a < 0 ? a + 24.0 : a;
+        }
+        function sunPosition(jd) {
+            const D = jd - 2451545.0;
+            const g = fixAngle(357.529 + 0.98560028 * D);
+            const q = fixAngle(280.459 + 0.98564736 * D);
+            const L = fixAngle(q + 1.915 * Math.sin(g * D2R) + 0.020 * Math.sin(2 * g * D2R));
+            const e = 23.439 - 0.00000036 * D;
+            const RA = Math.atan2(Math.cos(e * D2R) * Math.sin(L * D2R), Math.cos(L * D2R)) * R2D / 15.0;
+            const eqt = q / 15.0 - fixHour(RA);
+            const decl = Math.asin(Math.sin(e * D2R) * Math.sin(L * D2R)) * R2D;
+            return { decl, eqt };
+        }
+        function julianDate(year, month, day) {
+            if (month <= 2) { year -= 1; month += 12; }
+            const A = Math.floor(year / 100);
+            const B = 2 - A + Math.floor(A / 4);
+            return Math.floor(365.25 * (year + 4716)) + Math.floor(30.6001 * (month + 1)) + day + B - 1524.5;
+        }
+        function computeMidDay(jd) {
+            return fixHour(12 - sunPosition(jd).eqt);
+        }
+        function computeSunAngleTime(jd, lat, angle, direction) {
+            const decl = sunPosition(jd).decl;
+            const noon = computeMidDay(jd);
+            const cosVal = (-Math.sin(angle * D2R) - Math.sin(decl * D2R) * Math.sin(lat * D2R)) /
+                           (Math.cos(decl * D2R) * Math.cos(lat * D2R));
+            if (cosVal > 1 || cosVal < -1) return NaN;
+            const t = (1 / 15.0) * Math.acos(cosVal) * R2D;
+            return noon + (direction === 'ccw' ? -t : t);
+        }
+        function computeHanafiAsr(jd, lat) {
+            const decl = sunPosition(jd).decl;
+            // Hanafi shadow factor = 2
+            const angle = -Math.atan(1 / (2 + Math.tan(Math.abs(lat - decl) * D2R))) * R2D;
+            return computeSunAngleTime(jd, lat, angle, 'cw');
+        }
+        function decimalHoursToDate(baseDate, decimalHours) {
+            const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), 0, 0, 0, 0);
+            d.setMinutes(Math.round(decimalHours * 60));
+            return d;
+        }
+        function addMinutes(dateObj, mins) {
+            return new Date(dateObj.getTime() + mins * 60000);
+        }
+
+        function calculatePrayerTimesForDate(dateObj, lat, lng) {
+            const tz = 6; // BDT (UTC+6)
+            const jd = julianDate(dateObj.getFullYear(), dateObj.getMonth() + 1, dateObj.getDate()) - lng / (15 * 24);
+
+            const fajrDec = computeSunAngleTime(jd, lat, 18.0, 'ccw') + tz - lng / 15.0;
+            const sunriseDec = computeSunAngleTime(jd, lat, 0.833, 'ccw') + tz - lng / 15.0;
+            const zawalDec = computeMidDay(jd) + tz - lng / 15.0;
+            const asrDec = computeHanafiAsr(jd, lat) + tz - lng / 15.0;
+            const sunsetDec = computeSunAngleTime(jd, lat, 0.833, 'cw') + tz - lng / 15.0;
+            const ishaDec = computeSunAngleTime(jd, lat, 18.0, 'cw') + tz - lng / 15.0;
+
+            const nextJd = jd + 1;
+            const nextFajrDec = computeSunAngleTime(nextJd, lat, 18.0, 'ccw') + tz - lng / 15.0;
+
+            const fajrStart = decimalHoursToDate(dateObj, fajrDec);
+            const sunrise = decimalHoursToDate(dateObj, sunriseDec);
+            const zawal = decimalHoursToDate(dateObj, zawalDec);
+            const dhuhrStart = addMinutes(zawal, 5);
+            const asrStart = decimalHoursToDate(dateObj, asrDec);
+            const sunset = decimalHoursToDate(dateObj, sunsetDec);
+            const maghribStart = addMinutes(sunset, 2);
+            const ishaStart = decimalHoursToDate(dateObj, ishaDec);
+            const nextFajrStart = decimalHoursToDate(addMinutes(dateObj, 1440), nextFajrDec);
+
+            const fajrEnd = addMinutes(sunrise, -1);
+            const dhuhrEnd = addMinutes(asrStart, -1);
+            const asrEnd = addMinutes(sunset, -1);
+            const maghribEnd = addMinutes(ishaStart, -1);
+            const ishaEnd = addMinutes(nextFajrStart, -1);
+
+            const sehriEnd = addMinutes(fajrStart, -3);
+            const ishraqStart = addMinutes(sunrise, 20);
+            const nightDurationMs = nextFajrStart.getTime() - sunset.getTime();
+            const tahajjudStart = new Date(nextFajrStart.getTime() - (nightDurationMs / 3));
+
+            const makruh = [
+                { name: "সূর্যোদয়ের নিষিদ্ধ সময়", start: sunrise, end: addMinutes(sunrise, 20) },
+                { name: "ঠিক দ্বিপ্রহরের নিষিদ্ধ সময় (জাওয়াল)", start: addMinutes(zawal, -5), end: addMinutes(zawal, 5) },
+                { name: "সূর্যাস্তের নিষিদ্ধ সময়", start: addMinutes(sunset, -20), end: sunset }
+            ];
+
+            return {
+                fajr: { start: fajrStart, end: fajrEnd },
+                dhuhr: { start: dhuhrStart, end: dhuhrEnd },
+                asr: { start: asrStart, end: asrEnd },
+                maghrib: { start: maghribStart, end: maghribEnd },
+                isha: { start: ishaStart, end: ishaEnd },
+                nextFajrStart,
+                sunrise,
+                sunset,
+                zawal,
+                sehriEnd,
+                ishraqStart,
+                tahajjudStart,
+                makruh
+            };
+        }
+
+        function formatTimeBn(dateObj) {
+            if (!dateObj || isNaN(dateObj.getTime())) return "--:--";
+            const hours = dateObj.getHours();
+            const mins = dateObj.getMinutes();
+            const h12 = hours % 12 === 0 ? 12 : hours % 12;
+            return toBengaliDigits(`${String(h12).padStart(2, '0')}:${String(mins).padStart(2, '0')}`);
+        }
+
+        function formatDurationHMS(ms) {
+            const safeMs = Math.max(1000, ms);
+            const totalSecs = Math.floor(safeMs / 1000);
+            const hrs = Math.floor(totalSecs / 3600);
+            const mins = Math.floor((totalSecs % 3600) / 60);
+            const secs = totalSecs % 60;
+            return toBengaliDigits(
+                `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+            );
+        }
+
+        /**
+         * 3. Application State, Toast & Theme Management
+         */
+        let appState = {
+            selectedLocationName: "ঢাকা",
+            lat: 23.8103,
+            lng: 90.4125,
+            todayTimes: null,
+            yesterdayTimes: null
+        };
+
+        let toastTimeout = null;
+        function showToast(msg, icon = "🕌") {
+            const box = document.getElementById("toast-box");
+            document.getElementById("toast-message").textContent = msg;
+            document.getElementById("toast-icon").textContent = icon;
+            box.classList.remove("translate-x-full", "opacity-0");
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add("translate-x-full", "opacity-0");
+            }, 2800);
+        }
+
+        function applyThemeUI(isDark) {
+            const html = document.documentElement;
+            const icon = document.getElementById("theme-icon");
+            const label = document.getElementById("theme-label");
+            if (isDark) {
+                html.classList.add("dark");
+                icon.textContent = "☀️";
+                label.textContent = "লাইট মোড";
+            } else {
+                html.classList.remove("dark");
+                icon.textContent = "🌙";
+                label.textContent = "নাইট মোড";
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = !document.documentElement.classList.contains("dark");
+            applyThemeUI(isDark);
+            try { localStorage.setItem("prayer_theme", isDark ? "dark" : "light"); } catch (e) {}
+            showToast(isDark ? "নাইট/ডার্ক মোড চালু হয়েছে" : "লাইট মোড চালু হয়েছে", isDark ? "🌙" : "☀️");
+        }
+
+        /**
+         * 4. District Selector & GPS Location Detection
+         */
+        function initDistrictDropdown() {
+            const select = document.getElementById("district-select");
+            select.innerHTML = "";
+            BD_DISTRICTS.forEach((dist, idx) => {
+                const opt = document.createElement("option");
+                opt.value = idx;
+                opt.textContent = `${dist.name} জেলা`;
+                select.appendChild(opt);
+            });
+            select.value = 0;
+        }
+
+        function handleDistrictChange() {
+            const select = document.getElementById("district-select");
+            const idx = parseInt(select.value, 10);
+            const dist = BD_DISTRICTS[idx] || BD_DISTRICTS[0];
+            appState.selectedLocationName = dist.name;
+            appState.lat = dist.lat;
+            appState.lng = dist.lng;
+            document.getElementById("location-coords-badge").textContent = `${dist.name}, বাংলাদেশ`;
+            recalculateAndRender();
+            showToast(`${dist.name} জেলার সময়সূচী আপডেট করা হয়েছে`, "📍");
+        }
+
+        function detectGPSLocation() {
+            if (!navigator.geolocation) {
+                showToast("আপনার ব্রাউজারে GPS লোকেশন সমর্থিত নয়", "⚠️");
+                return;
+            }
+            showToast("GPS লোকেশন নির্ণয় করা হচ্ছে...", "📡");
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    appState.lat = pos.coords.latitude;
+                    appState.lng = pos.coords.longitude;
+
+                    let nearestIdx = 0;
+                    let minDistSq = Infinity;
+                    BD_DISTRICTS.forEach((d, idx) => {
+                        const dSq = Math.pow(d.lat - appState.lat, 2) + Math.pow(d.lng - appState.lng, 2);
+                        if (dSq < minDistSq) {
+                            minDistSq = dSq;
+                            nearestIdx = idx;
+                        }
+                    });
+
+                    const nearest = BD_DISTRICTS[nearestIdx];
+                    document.getElementById("district-select").value = nearestIdx;
+                    appState.selectedLocationName = `${nearest.name} (GPS)`;
+                    document.getElementById("location-coords-badge").textContent =
+                        `${nearest.name} (${toBengaliDigits(appState.lat.toFixed(2))}°N, ${toBengaliDigits(appState.lng.toFixed(2))}°E)`;
+
+                    recalculateAndRender();
+                    showToast(`GPS অনুযায়ী ${nearest.name} এলাকার সময় নির্ণয় করা হয়েছে`, "✅");
+                },
+                () => {
+                    showToast("GPS অনুমতি পাওয়া যায়নি। তালিকা থেকে জেলা বেছে নিন।", "⚠️");
+                },
+                { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+            );
+        }
+
+        /**
+         * 5. Render Times & Live Running Countdown
+         */
+        function recalculateAndRender() {
+            const now = new Date();
+            const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+            const times = calculatePrayerTimesForDate(now, appState.lat, appState.lng);
+            const yTimes = calculatePrayerTimesForDate(yesterday, appState.lat, appState.lng);
+
+            appState.todayTimes = times;
+            appState.yesterdayTimes = yTimes;
+
+            document.getElementById("gregorian-date").textContent =
+                `${BN_DAYS[now.getDay()]}, ${toBengaliDigits(now.getDate())} ${BN_GREG_MONTHS[now.getMonth()]} ${toBengaliDigits(now.getFullYear())}`;
+            document.getElementById("bengali-date").textContent = getBengaliDateString(now);
+            document.getElementById("hijri-date").textContent = getHijriDateString(now);
+
+            document.getElementById("time-sehri").textContent = formatTimeBn(times.sehriEnd);
+            document.getElementById("time-sunrise").textContent = formatTimeBn(times.sunrise);
+            document.getElementById("time-ishraq").textContent = formatTimeBn(times.ishraqStart);
+            document.getElementById("time-zawal").textContent = formatTimeBn(times.zawal);
+            document.getElementById("time-sunset").textContent = formatTimeBn(times.sunset);
+            document.getElementById("time-tahajjud").textContent = formatTimeBn(times.tahajjudStart);
+
+            document.getElementById("makruh-sunrise-range").textContent = `${formatTimeBn(times.makruh[0].start)} — ${formatTimeBn(times.makruh[0].end)}`;
+            document.getElementById("makruh-zawal-range").textContent = `${formatTimeBn(times.makruh[1].start)} — ${formatTimeBn(times.makruh[1].end)}`;
+            document.getElementById("makruh-sunset-range").textContent = `${formatTimeBn(times.makruh[2].start)} — ${formatTimeBn(times.makruh[2].end)}`;
+
+            window._lastPrayerCardsKey = "";
+            updateLiveTick();
+        }
+
+        function updateLiveTick() {
+            const now = new Date();
+            const t = appState.todayTimes;
+            const y = appState.yesterdayTimes;
+            if (!t || !y) return;
+
+            const h = now.getHours();
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = String(now.getSeconds()).padStart(2, '0');
+            let period = "রাত";
+            if (h >= 4 && h < 12) period = "সকাল";
+            else if (h >= 12 && h < 16) period = "দুপুর";
+            else if (h >= 16 && h < 18) period = "বিকাল";
+            else if (h >= 18 && h < 20) period = "সন্ধ্যা";
+            const h12 = String(h % 12 === 0 ? 12 : h % 12).padStart(2, '0');
+            document.getElementById("live-clock").innerHTML =
+                `${toBengaliDigits(`${h12}:${m}:${s}`)} <span class="text-sm font-medium text-amber-300">${period}</span>`;
+
+            let activeMakruh = null;
+            for (const mk of t.makruh) {
+                if (now >= mk.start && now <= mk.end) {
+                    activeMakruh = mk;
+                    break;
+                }
+            }
+            const makruhBanner = document.getElementById("active-makruh-banner");
+            if (activeMakruh) {
+                makruhBanner.classList.remove("hidden");
+                document.getElementById("active-makruh-desc").textContent =
+                    `এখন "${activeMakruh.name}" (${formatTimeBn(activeMakruh.start)} — ${formatTimeBn(activeMakruh.end)}) চলছে। এই সময়ে নামাজ পড়া নিষিদ্ধ।`;
+            } else {
+                makruhBanner.classList.add("hidden");
+            }
+
+            let activePrayerId = null;
+            let heroLabel = "চলমান ওয়াক্ত";
+            let heroName = "";
+            let heroSubtext = "";
+            let heroRange = "";
+            let targetTime = null;
+            let startTime = null;
+
+            if (now < t.fajr.start) {
+                activePrayerId = "isha";
+                heroLabel = "চলমান ওয়াক্ত";
+                heroName = "ইশা (রাতের ওয়াক্ত)";
+                heroSubtext = "ইশার ওয়াক্ত শেষ ও ফজর শুরু হতে বাকি";
+                heroRange = `সময়সীমা: ${formatTimeBn(y.isha.start)} — ${formatTimeBn(t.fajr.end)}`;
+                startTime = y.isha.start;
+                targetTime = t.fajr.start;
+            } else if (now >= t.fajr.start && now <= t.fajr.end) {
+                activePrayerId = "fajr";
+                heroLabel = "চলমান ওয়াক্ত";
+                heroName = "ফজর";
+                heroSubtext = "ফজরের ওয়াক্ত শেষ (সূর্যোদয়) হতে বাকি";
+                heroRange = `শুরু: ${formatTimeBn(t.fajr.start)} • শেষ: ${formatTimeBn(t.fajr.end)}`;
+                startTime = t.fajr.start;
+                targetTime = t.sunrise;
+            } else if (now > t.fajr.end && now < t.dhuhr.start) {
+                activePrayerId = null;
+                heroLabel = "ফরজ ওয়াক্তের বিরতি";
+                heroName = activeMakruh ? "মাকরুহ সময় (জাওয়াল)" : "ইশরাক ও চাশত (নফল)";
+                heroSubtext = "যোহরের ওয়াক্ত শুরু হতে বাকি";
+                heroRange = `যোহর শুরু: ${formatTimeBn(t.dhuhr.start)}`;
+                startTime = t.sunrise;
+                targetTime = t.dhuhr.start;
+            } else if (now >= t.dhuhr.start && now <= t.dhuhr.end) {
+                activePrayerId = "dhuhr";
+                heroLabel = "চলমান ওয়াক্ত";
+                heroName = "যোহর";
+                heroSubtext = "যোহরের ওয়াক্ত শেষ ও আসর শুরু হতে বাকি";
+                heroRange = `শুরু: ${formatTimeBn(t.dhuhr.start)} • শেষ: ${formatTimeBn(t.dhuhr.end)}`;
+                startTime = t.dhuhr.start;
+                targetTime = t.asr.start;
+            } else if (now >= t.asr.start && now <= t.asr.end) {
+                activePrayerId = "asr";
+                heroLabel = "চলমান ওয়াক্ত";
+                heroName = "আসর (হানাফি)";
+                heroSubtext = "আসরের ওয়াক্ত শেষ (সূর্যাস্ত) হতে বাকি";
+                heroRange = `শুরু: ${formatTimeBn(t.asr.start)} • শেষ: ${formatTimeBn(t.asr.end)}`;
+                startTime = t.asr.start;
+                targetTime = t.sunset;
+            } else if (now > t.asr.end && now < t.maghrib.start) {
+                activePrayerId = null;
+                heroLabel = "সূর্যাস্তের সময়";
+                heroName = "সূর্যাস্তের নিষিদ্ধ সময়";
+                heroSubtext = "মাগরিব ও ইফতার শুরু হতে বাকি";
+                heroRange = `মাগরিব শুরু: ${formatTimeBn(t.maghrib.start)}`;
+                startTime = t.asr.end;
+                targetTime = t.maghrib.start;
+            } else if (now >= t.maghrib.start && now <= t.maghrib.end) {
+                activePrayerId = "maghrib";
+                heroLabel = "চলমান ওয়াক্ত";
+                heroName = "মাগরিব";
+                heroSubtext = "মাগরিবের ওয়াক্ত শেষ ও ইশা শুরু হতে বাকি";
+                heroRange = `শুরু: ${formatTimeBn(t.maghrib.start)} • শেষ: ${formatTimeBn(t.maghrib.end)}`;
+                startTime = t.maghrib.start;
+                targetTime = t.isha.start;
+            } else {
+                activePrayerId = "isha";
+                heroLabel = "চলমান ওয়াক্ত";
+                heroName = "ইশা";
+                heroSubtext = "ইশার ওয়াক্ত শেষ (সুবহে সাদিক) হতে বাকি";
+                heroRange = `শুরু: ${formatTimeBn(t.isha.start)} • শেষ: ${formatTimeBn(t.isha.end)}`;
+                startTime = t.isha.start;
+                targetTime = t.nextFajrStart;
+            }
+
+            document.getElementById("current-waqt-label").textContent = heroLabel;
+            document.getElementById("current-waqt-name").textContent = heroName;
+            document.getElementById("current-waqt-subtext").textContent = heroSubtext;
+            document.getElementById("current-waqt-range").textContent = heroRange;
+
+            const remainingMs = targetTime.getTime() - now.getTime();
+            document.getElementById("countdown-timer").textContent = formatDurationHMS(remainingMs);
+
+            const totalSpan = Math.max(1, targetTime.getTime() - startTime.getTime());
+            const doneSpan = Math.min(totalSpan, Math.max(0, now.getTime() - startTime.getTime()));
+            const pct = Math.min(100, Math.max(2, Math.round((doneSpan / totalSpan) * 100)));
+            document.getElementById("waqt-progress-bar").style.width = `${pct}%`;
+
+            const cardsKey = `${appState.selectedLocationName}|${activePrayerId}|${formatTimeBn(t.fajr.start)}|${formatTimeBn(t.asr.start)}`;
+            if (window._lastPrayerCardsKey !== cardsKey) {
+                window._lastPrayerCardsKey = cardsKey;
+                const prayersList = [
+                    { id: "fajr", name: "ফজর", icon: "🌅", start: t.fajr.start, end: t.fajr.end },
+                    { id: "dhuhr", name: "যোহর", icon: "☀️", start: t.dhuhr.start, end: t.dhuhr.end },
+                    { id: "asr", name: "আসর", icon: "🌤️", start: t.asr.start, end: t.asr.end },
+                    { id: "maghrib", name: "মাগরিব", icon: "🌇", start: t.maghrib.start, end: t.maghrib.end },
+                    { id: "isha", name: "ইশা", icon: "🌙", start: t.isha.start, end: t.isha.end }
+                ];
+
+                document.getElementById("five-prayers-grid").innerHTML = prayersList.map(p => {
+                    const isActive = p.id === activePrayerId;
+                    return `
+                        <div class="relative rounded-2xl p-2.5 transition flex flex-col justify-between ${
+                            isActive
+                            ? "bg-gradient-to-b from-emerald-800 to-emerald-950 text-white shadow-md ring-2 ring-amber-400"
+                            : "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-800 shadow-sm"
+                        }">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-base">${p.icon}</span>
+                                    <h3 class="text-sm sm:text-base font-bold">${p.name}</h3>
+                                </div>
+                                ${isActive ? `<span class="bg-amber-400 text-emerald-950 text-[10px] font-bold px-2 py-0.5 rounded-full">চলমান</span>` : ""}
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between px-2 py-1 rounded-xl ${isActive ? "bg-white/10" : "bg-emerald-50 dark:bg-emerald-950/40"}">
+                                    <span class="text-xs font-medium ${isActive ? "text-emerald-200" : "text-emerald-700 dark:text-emerald-400"}">শুরু</span>
+                                    <span class="text-sm font-bold tabular-nums">${formatTimeBn(p.start)}</span>
+                                </div>
+                                <div class="flex items-center justify-between px-2 py-1 rounded-xl ${isActive ? "bg-black/25" : "bg-slate-100 dark:bg-slate-800/70"}">
+                                    <span class="text-xs font-medium ${isActive ? "text-amber-200" : "text-slate-500 dark:text-slate-400"}">শেষ</span>
+                                    <span class="text-sm font-bold tabular-nums">${formatTimeBn(p.end)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+        }
+
+        /**
+         * 6. Digital Tasbih & 30-Day Monthly Timetable
+         */
+        let tasbihState = {
+            index: 0,
+            count: 0,
+            target: 33,
+            bangla: "সুবহানাল্লাহ",
+            arabic: "سُبْحَانَ ٱللَّٰهِ"
+        };
+
+        function openTasbihModal() {
+            document.getElementById("tasbih-modal").classList.remove("hidden");
+        }
+        function closeTasbihModal() {
+            document.getElementById("tasbih-modal").classList.add("hidden");
+        }
+
+        function selectDhikr(idx, bangla, arabic, target) {
+            tasbihState = { index: idx, count: 0, target, bangla, arabic };
+            document.getElementById("tasbih-bangla").textContent = bangla;
+            document.getElementById("tasbih-arabic").textContent = arabic;
+            document.getElementById("tasbih-target").textContent = toBengaliDigits(target);
+            document.getElementById("tasbih-count").textContent = toBengaliDigits(0);
+
+            for (let i = 0; i < 4; i++) {
+                const btn = document.getElementById(`dhikr-btn-${i}`);
+                if (!btn) continue;
+                btn.className = (i === idx)
+                    ? "p-2 rounded-xl border border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 text-xs font-bold text-center cursor-pointer"
+                    : "p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium text-center cursor-pointer";
+            }
+        }
+
+        function incrementTasbih() {
+            tasbihState.count += 1;
+            document.getElementById("tasbih-count").textContent = toBengaliDigits(tasbihState.count);
+            if (navigator.vibrate) navigator.vibrate(20);
+            if (tasbihState.count === tasbihState.target) {
+                if (navigator.vibrate) navigator.vibrate([70, 40, 70]);
+                showToast(`মাশাআল্লাহ! ${tasbihState.bangla} ${toBengaliDigits(tasbihState.target)} বার পূর্ণ হয়েছে`, "✨");
+            }
+        }
+
+        function resetTasbih() {
+            tasbihState.count = 0;
+            document.getElementById("tasbih-count").textContent = toBengaliDigits(0);
+            showToast("তাসবিহ রিসেট করা হয়েছে", "🔄");
+        }
+
+        function openMonthlyModal() {
+            const modal = document.getElementById("monthly-modal");
+            const tbody = document.getElementById("monthly-table-body");
+            document.getElementById("monthly-modal-subtitle").textContent =
+                `লোকেশন: ${appState.selectedLocationName} • হানাফি নিয়ম`;
+
+            const today = new Date();
+            let rows = "";
+            for (let i = 0; i < 30; i++) {
+                const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+                const pt = calculatePrayerTimesForDate(d, appState.lat, appState.lng);
+                const label = `${toBengaliDigits(d.getDate())} ${BN_GREG_MONTHS[d.getMonth()]} (${BN_DAYS[d.getDay()].slice(0, 3)})`;
+                const isToday = i === 0;
+                rows += `
+                    <tr class="${isToday ? "bg-amber-50 dark:bg-amber-950/30 font-bold" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"}">
+                        <td class="p-2.5 whitespace-nowrap">${label} ${isToday ? "⭐" : ""}</td>
+                        <td class="p-2.5 tabular-nums">${formatTimeBn(pt.fajr.start)}</td>
+                        <td class="p-2.5 tabular-nums text-amber-600 dark:text-amber-400">${formatTimeBn(pt.sunrise)}</td>
+                        <td class="p-2.5 tabular-nums">${formatTimeBn(pt.dhuhr.start)}</td>
+                        <td class="p-2.5 tabular-nums">${formatTimeBn(pt.asr.start)}</td>
+                        <td class="p-2.5 tabular-nums text-emerald-700 dark:text-emerald-400 font-semibold">${formatTimeBn(pt.maghrib.start)}</td>
+                        <td class="p-2.5 tabular-nums">${formatTimeBn(pt.isha.start)}</td>
+                    </tr>
+                `;
+            }
+            tbody.innerHTML = rows;
+            modal.classList.remove("hidden");
+        }
+
+        function closeMonthlyModal() {
+            document.getElementById("monthly-modal").classList.add("hidden");
+        }
+
+        /**
+         * 7. Clipboard Copy Helper for Footer Contact Rows
+         */
+        function copyTextToClipboard(text, successMsg = "কপি করা হয়েছে") {
+            const fallbackCopy = () => {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.left = "-9999px";
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand("copy");
+                    showToast(`${successMsg}: ${text}`, "📋");
+                } catch (err) {
+                    showToast(`তথ্য: ${text}`, "ℹ️");
+                }
+                document.body.removeChild(ta);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast(`${successMsg}: ${text}`, "📋");
+                }).catch(fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
+        }
+
+        /**
+         * 8. Initialization & Live 1-Second Loop
+         */
+        window.onload = function () {
+            try {
+                if (localStorage.getItem("prayer_theme") === "dark") {
+                    applyThemeUI(true);
+                }
+            } catch (e) {}
+
+            initDistrictDropdown();
+            recalculateAndRender();
+            setInterval(updateLiveTick, 1000);
+        };
+    </script>
+</body>
+</html>
